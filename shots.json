@@ -1,0 +1,6 @@
+[
+  { "name": "1-hunt.jpg", "query": "?shot=hunt" },
+  { "name": "2-night-market.jpg", "query": "?shot=night" },
+  { "name": "3-stage-map.jpg", "query": "?shot=map" },
+  { "name": "4-scene-clear.jpg", "query": "?shot=clear" }
+]

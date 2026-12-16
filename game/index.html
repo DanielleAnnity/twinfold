@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twinfold — Spot the Difference</title>
+<meta name="description" content="Twinfold: a spot the difference game across four hand-built little worlds. Two pictures side by side, a ticking clock, combos, hints and a loupe.">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #120e1c; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; }
+  /* Read aloud, never shown: the status line screen readers announce. */
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Twinfold: two pictures side by side. Click every place where the right picture differs from the left. H for a hint, Z for the loupe, P to pause, arrow keys and Enter to aim and tap with the keyboard."></canvas>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
