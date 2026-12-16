@@ -1,19 +1,23 @@
 // The play screen's frame around the two pictures: the stage title, the draining clock bar and the
 // score along the top; the differences-left counter with a pip per difference, the hint button
 // and the miss count, loupe and pause along the bottom.
-import { COLOURS, RULES } from './config.js';
-import { SETS } from './stages.js';
+import { COLOURS, ENDLESS, RULES } from './config.js';
 import { remaining } from './round.js';
 import { bulbIcon, button, card, clockIcon, clockText, lensIcon, text } from './ui.js';
 
-function themeTitle(stage, themeName) {
-  return `Stage ${stage.index + 1}  ·  ${themeName}`;
+function stageTitle(stage, themeName) {
+  return stage.endless ? `Endless  ·  ${themeName}` : `Stage ${stage.index + 1}  ·  ${themeName}`;
+}
+
+function stageSubtitle(stage, count) {
+  if (stage.endless) return `Scene ${stage.scene + 1}  ·  ${count} differences  ·  +${stage.findBonus}s a find`;
+  return `${stage.setName}  ·  ${count} differences`;
 }
 
 export function drawTopBar(ctx, round, themeName, now) {
   const stage = round.stage;
-  text(ctx, themeTitle(stage, themeName), 24, 36, { size: 28, outline: 5 });
-  text(ctx, `${SETS[stage.set].name}  ·  ${round.diffs.length} differences`, 26, 70, { size: 17, colour: COLOURS.muted, weight: 'normal' });
+  text(ctx, stageTitle(stage, themeName), 24, 36, { size: 28, outline: 5 });
+  text(ctx, stageSubtitle(stage, round.diffs.length), 26, 70, { size: 17, colour: COLOURS.muted, weight: 'normal' });
 
   const urgent = round.time <= RULES.urgentSeconds && !round.over;
   const colour = urgent ? COLOURS.timerUrgent : COLOURS.timer;
@@ -25,16 +29,19 @@ export function drawTopBar(ctx, round, themeName, now) {
   ctx.roundRect(barX, 37, barW, 26, 13);
   ctx.fillStyle = 'rgba(0,0,0,0.4)';
   ctx.fill();
-  const fill = Math.max(0, round.time / round.timeTotal);
-  if (fill > 0) {
+  const fill = Math.min(1, Math.max(0, round.time / round.timeTotal));
+  const fillW = (barW - 6) * fill;
+  if (fillW > 0.5) {
     ctx.beginPath();
-    ctx.roundRect(barX + 3, 40, Math.max(20, (barW - 6) * fill), 20, 10);
+    ctx.roundRect(barX + 3, 40, fillW, 20, Math.min(10, fillW / 2));
     ctx.fillStyle = colour;
     ctx.fill();
-    ctx.beginPath();
-    ctx.roundRect(barX + 8, 43, Math.max(10, (barW - 16) * fill), 5, 3);
-    ctx.fillStyle = 'rgba(255,255,255,0.35)';
-    ctx.fill();
+    if (fillW > 16) {
+      ctx.beginPath();
+      ctx.roundRect(barX + 8, 43, fillW - 10, 5, 2.5);
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fill();
+    }
   }
   ctx.save();
   ctx.translate(878, 50);
@@ -62,17 +69,19 @@ export function drawBottomBar(ctx, round, buttons, { loupe, focus }) {
   const total = round.diffs.length;
   const cx = 640;
   card(ctx, cx - 250, 684, 500, 100, { r: 22 });
-  text(ctx, 'DIFFERENCES LEFT', cx - 236, 708, { size: 15, colour: COLOURS.muted });
-  text(ctx, String(left), cx - 196, 752, { size: 56, align: 'center', colour: left === 0 ? COLOURS.found : COLOURS.text, outline: 6 });
-  text(ctx, `of ${total}`, cx - 196, 776, { size: 14, align: 'center', colour: COLOURS.muted, weight: 'normal' });
-  const pipGap = Math.min(40, 330 / total);
-  const startX = cx - 130 + pipGap / 2;
-  round.diffs.forEach((d, i) => {
+  const done = left === 0;
+  text(ctx, String(left), cx - 200, 732, { size: 64, align: 'center', colour: done ? COLOURS.found : COLOURS.accent, outline: 7 });
+  text(ctx, 'LEFT', cx - 200, 772, { size: 17, align: 'center', colour: done ? COLOURS.found : COLOURS.text });
+  text(ctx, `${total - left} of ${total} found`, cx - 146, 708, { size: 16, colour: COLOURS.muted });
+  const pipGap = Math.min(40, 360 / total);
+  const startX = cx - 146 + 13;
+  // Found ones fill from the left, so the row reads as progress.
+  round.diffs.forEach((_, i) => {
     const x = startX + i * pipGap;
-    const y = 744;
+    const y = 748;
     ctx.beginPath();
     ctx.arc(x, y, 13, 0, Math.PI * 2);
-    if (d.found) {
+    if (i < total - left) {
       ctx.fillStyle = COLOURS.found;
       ctx.fill();
       ctx.lineWidth = 3;
@@ -99,8 +108,10 @@ export function drawBottomBar(ctx, round, buttons, { loupe, focus }) {
   const canHint = round.hintsLeft > 0 && !round.hint && !round.over;
   bulbIcon(ctx, 62, 734, 30, canHint);
   text(ctx, 'HINT', 104, 716, { size: 26, colour: canHint ? COLOURS.text : COLOURS.muted });
-  text(ctx, `press H  ·  −${RULES.hintCost} pts`, 104, 746, { size: 15, colour: COLOURS.muted, weight: 'normal' });
-  for (let i = 0; i < RULES.hintsPerStage; i += 1) bulbIcon(ctx, 112 + i * 24, 770, 10, i < round.hintsLeft);
+  const hintNote = round.stage.endless ? `press H  ·  ${ENDLESS.hints} per run` : `press H  ·  −${RULES.hintCost} pts`;
+  text(ctx, hintNote, 104, 746, { size: 15, colour: COLOURS.muted, weight: 'normal' });
+  const hints = round.stage.endless ? ENDLESS.hints : RULES.hintsPerStage;
+  for (let i = 0; i < hints; i += 1) bulbIcon(ctx, 112 + i * 24, 770, 10, i < round.hintsLeft);
   if (focus === 'hint') {
     ctx.beginPath();
     ctx.roundRect(16, 684, 300, 100, 22);

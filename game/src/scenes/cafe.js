@@ -14,6 +14,8 @@ const JAR_FILLS = ['#e05a47', '#f2b84b', '#8a6fc0', '#5aa36b', '#f08fa8', '#c58a
 export const cafe = {
   id: 'cafe',
   name: 'Crumb & Kettle',
+  /** How far down the stage-map thumbnail looks: the tables and the cat sit low in the room. */
+  thumbFocus: 0.85,
   ink: '#43281f',
   colours: ['#e05a47', '#3f7fbf', '#f2b84b', '#5aa36b', '#8a6fc0', '#f08fa8', '#6cc4c0'],
 

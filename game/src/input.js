@@ -5,18 +5,12 @@ const KEY_ACTIONS = {
   Enter: 'confirm',
   ' ': 'confirm',
   h: 'hint',
-  H: 'hint',
   p: 'pause',
-  P: 'pause',
   Escape: 'back',
   m: 'mute',
-  M: 'mute',
   z: 'loupe',
-  Z: 'loupe',
   r: 'retry',
-  R: 'retry',
   n: 'next',
-  N: 'next',
   Tab: 'switch',
   ArrowLeft: 'left',
   ArrowRight: 'right',
@@ -27,6 +21,11 @@ const KEY_ACTIONS = {
   w: 'up',
   s: 'down',
 };
+
+/** The action of a key; letters match in either case, so Shift or Caps Lock changes nothing. */
+function actionOf(key) {
+  return KEY_ACTIONS[key] ?? (key.length === 1 ? KEY_ACTIONS[key.toLowerCase()] : undefined);
+}
 
 export function createInput(canvas, toView) {
   const events = [];
@@ -56,14 +55,14 @@ export function createInput(canvas, toView) {
   });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   window.addEventListener('keydown', (e) => {
-    const action = KEY_ACTIONS[e.key];
+    const action = actionOf(e.key);
     if (!action) return;
     e.preventDefault();
     held.add(action);
     if (!e.repeat || ['left', 'right', 'up', 'down'].includes(action)) events.push({ type: 'key', action, shift: e.shiftKey });
   });
   window.addEventListener('keyup', (e) => {
-    const action = KEY_ACTIONS[e.key];
+    const action = actionOf(e.key);
     if (action) held.delete(action);
   });
   window.addEventListener('blur', () => held.clear());

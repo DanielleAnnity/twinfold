@@ -18,12 +18,19 @@ click every place where they differ before the clock runs dry.
 - **Fair differences**: each candidate change is painted and compared with the original pixel by
   pixel. A change is only used if you can see it (nothing covers it), it is small enough to point
   at, and it does not overlap another difference. The click area fits what actually changed.
+- **Varied sets**: no more than a third of a stage's differences are plain recolours or vanished
+  things, at most two of any other kind (a flipped prop, a missing porthole, a changed label...),
+  and at most two changes to the same sort of prop.
 - **A fresh hunt every retry**: the scene stays the same, but the differences are drawn again.
+- **Endless Hunt**: one clock carried from scene to scene. Every find adds seconds, every clear
+  adds more, and the scenes keep getting busier and slyer while a find buys less time. The best
+  run is kept on the map.
 - **Feel**: a ring with a tick draws itself onto each find in both pictures, with sparks, a chime
   that climbs with your combo, and points that grow while you keep finding. A miss costs 5 seconds
   and shakes the picture. Under 15 seconds the clock turns red and ticks.
-- **Hints and the lens**: three hints per stage show a ring roughly where to look (each costs
-  points and a star). The lens (Z, or hold the right mouse button) magnifies the same spot in both
+- **Hints and the lens**: three hints per stage show a ring roughly where to look, never centred
+  on the answer (each costs points and a star). When time runs out, dashed rings show what was
+  still hiding before the result card comes up. The lens (Z, or hold the right mouse button) magnifies the same spot in both
   pictures.
 - Keyboard play: arrows/WASD aim, Enter/Space taps, Tab switches picture, H hint, P/Esc pause,
   M sound. All sound and music are synthesised with Web Audio.
@@ -40,7 +47,7 @@ Hand-in (what the make.fun grader runs):
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
-Screenshots are staged by the game itself (`?shot=hunt|night|map|clear`) and captured with
+Screenshots are staged by the game itself (`?shot=hunt|night|map|clear|endless`) and captured with
 `node tools/capture.mjs --shots shots.json --out screenshots` (headless Chrome, no dependencies).
 
 ## Code map
@@ -48,11 +55,13 @@ Screenshots are staged by the game itself (`?shot=hunt|night|map|clear`) and cap
 | File | Job |
 | --- | --- |
 | `game/src/main.js` | boot, the frame loop, screenshot mode |
-| `game/src/game.js` | screen state machine: map, hunt, pause, result |
+| `game/src/game.js` | screen state machine: map, hunt, scene break, pause, result |
 | `game/src/round.js` | rules: clock, taps, combos, hints, score, stars |
+| `game/src/endless.js` | Endless Hunt: its scenes, time rewards and the run's result |
+| `game/src/stages.js` | the twelve stages in three sets and their difficulty |
+| `game/src/puzzle.js` | a stage made ready: its scene laid out, its differences chosen |
 | `game/src/differences.js` | picks visible, fair differences by pixel comparison |
-| `game/src/stages.js` | the twelve stages and their difficulty |
-| `game/src/scenes/*.js` | the four themes: layout and backdrop |
+| `game/src/scenes/*.js` | the four themes (`index.js` lists them): layout and backdrop |
 | `game/src/props/*.js` | the drawn props and what each may change |
 | `game/src/board.js`, `markers.js`, `effects.js` | pictures, rings, hint, lens, sparks |
 | `game/src/hud.js`, `screens.js`, `ui.js` | clock, counter, buttons, menus |

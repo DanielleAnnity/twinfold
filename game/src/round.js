@@ -2,13 +2,17 @@
 // combos, hints, the score and the stars. Times are in seconds of play (paused time not counted).
 import { RULES } from './config.js';
 
-export function createRound(prepared) {
+/**
+ * A fresh round of a prepared stage. Endless Hunt overrides the clock: `time` carries over from
+ * the scene before and `timeTotal` is the most the clock can hold, so the bar shows how full it is.
+ */
+export function createRound(prepared, { time = prepared.stage.time, timeTotal = time } = {}) {
   const { stage, diffs } = prepared;
   return {
     stage,
     diffs: diffs.map((d) => ({ ...d, found: false, foundAt: 0 })),
-    time: stage.time,
-    timeTotal: stage.time,
+    time,
+    timeTotal,
     clock: 0,
     misses: 0,
     hintsLeft: RULES.hintsPerStage,
@@ -46,7 +50,9 @@ function diffAt(round, x, y) {
  * { type: 'find', diff, points, combo, cleared } | { type: 'again', diff } | { type: 'miss', penalty } | { type: 'ignored' }.
  */
 export function tap(round, x, y) {
-  if (round.over) return { type: 'ignored' };
+  // At zero the hunt is lost even if the timeout has not been stepped yet (a miss can empty the
+  // clock and a find follow in the same frame's input).
+  if (round.over || round.time <= 0) return { type: 'ignored' };
   const d = diffAt(round, x, y);
   if (d && d.found) return { type: 'again', diff: d };
   if (d) {
@@ -71,6 +77,14 @@ export function tap(round, x, y) {
   return { type: 'miss', penalty };
 }
 
+/** Add seconds to the clock (Endless rewards finds with time), never past `max`. */
+export function addTime(round, seconds, max) {
+  const before = round.time;
+  round.time = Math.min(max, round.time + seconds);
+  round.timeTotal = Math.max(round.timeTotal, round.time);
+  return round.time - before;
+}
+
 /** Run the clock forward; returns 'timeout' on the step the time runs out. */
 export function advance(round, dt) {
   if (round.over) return null;
@@ -85,36 +99,42 @@ export function advance(round, dt) {
 }
 
 /**
- * Spend a hint: a ring around an unfound difference, its centre nudged off the difference so it
- * shows where to look, not exactly what to tap. Returns the hint or null when none is left.
+ * Spend a hint: a ring around an unfound difference. Its centre is nudged off the difference,
+ * always outside the circle that counts as a find, so tapping the middle of the ring misses: it
+ * shows where to look, not what to tap. Returns the hint or null when none is left.
  */
 export function useHint(round, rng) {
-  if (round.over || round.hintsLeft <= 0 || round.hint) return null;
+  if (round.over || round.time <= 0 || round.hintsLeft <= 0 || round.hint) return null;
   const open = round.diffs.filter((d) => !d.found);
   if (open.length === 0) return null;
   const diff = rng.pick(open);
   const angle = rng.range(0, Math.PI * 2);
-  const nudge = rng.range(10, 28);
-  round.hint = { diff, x: diff.x + Math.cos(angle) * nudge, y: diff.y + Math.sin(angle) * nudge, r: diff.r + 46, from: round.clock, until: round.clock + RULES.hintSeconds };
+  const least = diff.r + 6;
+  const r = Math.max(diff.r + 46, least + diff.r + 16);
+  const nudge = rng.range(least, r - diff.r - 4);
+  round.hint = { diff, x: diff.x + Math.cos(angle) * nudge, y: diff.y + Math.sin(angle) * nudge, r, from: round.clock, until: round.clock + RULES.hintSeconds };
   round.hintsLeft -= 1;
   round.hintsUsed += 1;
   return round.hint;
 }
 
-/** The end-of-stage tally: bonuses, the total and 1 to 3 stars (0 when the time ran out). */
+/**
+ * The end-of-stage tally: bonuses, the total and 1 to 3 stars (0 when the time ran out), with
+ * `lost` naming what cost a star.
+ */
 export function tally(round) {
   const cleared = remaining(round) === 0;
-  const timeBonus = cleared ? Math.round(round.time) * RULES.timeBonusPerSecond : 0;
+  // Whole seconds as the clock shows them (it rounds up), so the bonus matches what was on screen.
+  const timeBonus = cleared ? Math.ceil(round.time) * RULES.timeBonusPerSecond : 0;
   const flawless = cleared && round.misses === 0 ? RULES.flawlessBonus : 0;
   const hintCost = round.hintsUsed * RULES.hintCost;
   const total = Math.max(0, round.score + timeBonus + flawless - hintCost);
-  let stars = 0;
+  const lost = [];
   if (cleared) {
-    stars = 3;
-    if (round.hintsUsed > 0) stars -= 1;
-    if (round.misses > 2) stars -= 1;
-    if (round.time / round.timeTotal < 0.2) stars -= 1;
-    stars = Math.max(1, stars);
+    if (round.hintsUsed > 0) lost.push('a hint used');
+    if (round.misses > 2) lost.push('over 2 misses');
+    if (round.time / round.timeTotal < 0.2) lost.push('under 20% time left');
   }
-  return { cleared, finds: round.score, timeBonus, flawless, hintCost, total, stars };
+  const stars = cleared ? Math.max(1, 3 - lost.length) : 0;
+  return { cleared, finds: round.score, timeBonus, flawless, hintCost, total, stars, lost };
 }

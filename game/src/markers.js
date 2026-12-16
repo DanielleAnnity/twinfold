@@ -2,7 +2,7 @@
 // little overshoot the moment it is found), the pulsing hint ring, and the dashed rings that show
 // the differences still hidden when the time runs out.
 import { circle } from './art/pen.js';
-import { COLOURS, FONT } from './config.js';
+import { COLOURS } from './config.js';
 
 function easeOutBack(t) {
   const c = 1.9;
@@ -10,7 +10,7 @@ function easeOutBack(t) {
 }
 
 /** A found difference's ring; `age` is seconds since it was found. */
-export function drawFoundMarker(ctx, d, age, number) {
+export function drawFoundMarker(ctx, d, age) {
   const draw = Math.min(1, age / 0.3);
   const grow = Math.min(1, age / 0.42);
   const r = Math.max(20, d.r * 0.92) * (0.7 + 0.3 * easeOutBack(grow));
@@ -49,13 +49,6 @@ export function drawFoundMarker(ctx, d, age, number) {
     ctx.lineTo(bx - br * 0.1, by + br * 0.38);
     ctx.lineTo(bx + br * 0.5, by - br * 0.35);
     ctx.stroke();
-    if (number !== undefined && pop >= 1) {
-      ctx.font = `bold 11px ${FONT}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = 'rgba(15,40,30,0.85)';
-      ctx.fillText(String(number), d.x - r * 0.72, d.y - r * 0.72);
-    }
   }
   ctx.restore();
 }

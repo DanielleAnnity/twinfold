@@ -1,11 +1,11 @@
 // Boot and the one loop: read input, step the game, draw it. ?shot=hunt|night|map|clear stages a
 // screenshot scene instead (silent, no input), paints it and sets window.__shotReady.
-import { createAudio } from './audio.js';
 import { createGame } from './game.js';
 import { createInput } from './input.js';
-import { stageShot, silentAudio } from './shots.js';
-import { emptyProgress, loadProgress } from './storage.js';
+import { createAudio } from './audio.js';
 import { createView } from './view.js';
+import { emptyProgress, loadProgress } from './storage.js';
+import { stageShot, silentAudio } from './shots.js';
 
 const canvas = document.getElementById('game');
 const status = document.getElementById('status');
@@ -13,7 +13,7 @@ const ctx = canvas.getContext('2d');
 const view = createView(canvas);
 const shot = new URLSearchParams(window.location.search).get('shot');
 
-const progress = shot ? emptyProgress() : loadProgress();
+const progress = shot ? { ...emptyProgress(), transient: true } : loadProgress();
 const audio = shot ? silentAudio : createAudio();
 audio.setMuted(progress.muted);
 const game = createGame({

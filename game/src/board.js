@@ -1,9 +1,8 @@
 // Draws the play area: the backdrop behind everything, then both pictures in their frames with
 // what sits on them (found rings, the hint, the time-up reveal, sparks and crosses, the aim
 // crosshair mirrored into the other picture, and the loupe that magnifies the same spot in both).
-import { COLOURS, PANELS, VIEW } from './config.js';
+import { COLOURS, PANELS, SCENE_H, SCENE_W, VIEW } from './config.js';
 import { drawCrosshair, drawFoundMarker, drawHint, drawMissedMarker } from './markers.js';
-import { SCENE_H, SCENE_W } from './scenes/compose.js';
 
 const LOUPE_RADIUS = 92;
 const LOUPE_ZOOM = 2.2;
@@ -84,8 +83,8 @@ export function drawBoard(ctx, play) {
     }
     ctx.translate(panel.x + sx, panel.y + sy);
     ctx.drawImage(pictures[i], 0, 0, SCENE_W, SCENE_H);
-    round.diffs.forEach((d, n) => {
-      if (d.found) drawFoundMarker(ctx, d, round.clock - d.foundAt, n + 1);
+    round.diffs.forEach((d) => {
+      if (d.found) drawFoundMarker(ctx, d, round.clock - d.foundAt);
       else if (reveal >= 0) drawMissedMarker(ctx, d, reveal);
     });
     if (round.hint) drawHint(ctx, round.hint, round.clock);

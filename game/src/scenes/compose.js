@@ -2,9 +2,7 @@
 // switches, spreading props along a band without bunching, and sorting into paint order.
 import { PROPS } from '../props/index.js';
 
-/** The scene space every theme draws in, in pixels: one panel's picture. */
-export const SCENE_W = 616;
-export const SCENE_H = 560;
+export { SCENE_H, SCENE_W } from '../config.js';
 
 /**
  * A placed prop. Detail switches with a value list start at a random value unless opts.v gives

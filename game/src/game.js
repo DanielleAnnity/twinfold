@@ -1,20 +1,24 @@
-// The game's state machine: the title map, a hunt in play, the pause cover and the result card.
-// It owns the current stage, its two painted pictures and the round, turns input events into
-// moves (tap a picture, ask a hint, pause, pick a stage) and draws whichever screen is up.
-import { PANELS, RULES } from './config.js';
-import { createEffects } from './effects.js';
-import { createRandom } from './random.js';
-import { STAGES, prepareStage, stageScene } from './stages.js';
+// The game's state machine: the title map, a hunt in play, the break between Endless scenes, the
+// pause cover and the result card. It owns the current stage (or Endless run), its two painted
+// pictures and the round, turns input events into moves (tap a picture, ask a hint, pause, pick a
+// stage) and draws whichever screen is up.
 import { advance, createRound, remaining, tally, tap, useHint } from './round.js';
-import { paintToCanvas } from './painter.js';
+import { ENDLESS, PANELS, RULES, SCENE_H, SCENE_W } from './config.js';
 import { drawBackground, drawBoard, pictureAt } from './board.js';
-import { drawBottomBar, drawTopBar } from './hud.js';
-import { drawPause, drawResult, drawTitle, isUnlocked } from './screens.js';
-import { recordResult, saveProgress } from './storage.js';
+import { createEffects } from './effects.js';
 import { buttonAt } from './ui.js';
-import { SCENE_H, SCENE_W } from './scenes/compose.js';
+import { drawBottomBar, drawTopBar } from './hud.js';
+import { drawPause, drawResult, drawRunResult, drawSceneBreak, drawTitle, isUnlocked } from './screens.js';
+import { STAGES } from './stages.js';
+import { closeScene, createRun, dealScene, endRun, rewardFind } from './endless.js';
+import { prepareStage, stageScene } from './puzzle.js';
+import { paintToCanvas } from './painter.js';
+import { createRandom } from './random.js';
+import { recordResult, recordRun, saveProgress } from './storage.js';
 
 const AIM_SPEED = 340;
+/** When time runs out, the rings showing what was missed play this long before the card covers part of them. */
+const REVEAL_HOLD = 1.6;
 const PAUSE_BUTTONS = ['resume', 'retry', 'menu'];
 
 export function createGame({ audio, progress, announce = () => {} }) {
@@ -27,6 +31,10 @@ export function createGame({ audio, progress, announce = () => {} }) {
     prepared: null,
     pictures: null,
     round: null,
+    /** The Endless Hunt run in progress, or null in the campaign. */
+    run: null,
+    breakAge: 0,
+    breakBonus: null,
     effects: createEffects(createRandom(99)),
     hintRng: createRandom(7),
     aim: { panel: 0, x: SCENE_W / 2, y: SCENE_H / 2, show: false, keyboard: false },
@@ -35,7 +43,8 @@ export function createGame({ audio, progress, announce = () => {} }) {
     result: null,
     resultAge: 0,
     newBest: false,
-    thumbs: [],
+    /** The stage map's cards: each stage's thumbnail, theme name and thumbnail focus. */
+    cards: [],
     buttons: [],
     lastTick: -1,
     density: 1,
@@ -47,16 +56,32 @@ export function createGame({ audio, progress, announce = () => {} }) {
   }
 
   function resultButtons() {
-    return g.result.cleared && g.stageIndex + 1 < STAGES.length ? ['next', 'retry', 'menu'] : ['retry', 'menu'];
+    return g.result.cleared && !g.run && g.stageIndex + 1 < STAGES.length ? ['next', 'retry', 'menu'] : ['retry', 'menu'];
+  }
+
+  /** Put a prepared stage and its round in play. */
+  function begin(prepared, round) {
+    g.prepared = prepared;
+    paintPictures();
+    g.round = round;
+    g.effects.clear();
+    g.reveal = -1;
+    g.result = null;
+    g.loupe = false;
+    g.lastTick = -1;
+    g.aim = { panel: 0, x: SCENE_W / 2, y: SCENE_H / 2, show: false, keyboard: false };
+    g.screen = 'play';
+    audio.startMusic(prepared.theme.id);
   }
 
   const game = {
     state: g,
 
     makeThumbnails() {
-      g.thumbs = STAGES.map((stage) => {
+      g.cards = STAGES.map((stage) => {
         const { theme, scene } = stageScene(stage);
-        return paintToCanvas(theme, scene.backdrop, scene.props, 0.6);
+        // Each theme may say how far down its thumbnail looks (the café's tables sit low in the room).
+        return { thumb: paintToCanvas(theme, scene.backdrop, scene.props, 0.6), name: theme.name, focusY: theme.thumbFocus ?? 0.45 };
       });
     },
 
@@ -67,21 +92,35 @@ export function createGame({ audio, progress, announce = () => {} }) {
     },
 
     startStage(index) {
+      g.run = null;
       g.stageIndex = index;
       const attempt = g.attempts[index];
       g.attempts[index] += 1;
-      g.prepared = prepareStage(STAGES[index], attempt);
-      paintPictures();
-      g.round = createRound(g.prepared);
-      g.effects.clear();
-      g.reveal = -1;
-      g.result = null;
+      const prepared = prepareStage(STAGES[index], attempt);
+      begin(prepared, createRound(prepared));
+      announce(`Stage ${index + 1}, ${prepared.theme.name}. Find ${g.round.diffs.length} differences.`);
+    },
+
+    /** A new Endless Hunt run; `seed` picks its scenes (a fresh one each run unless given). */
+    startEndless(seed = (Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0) {
+      g.run = createRun(seed);
+      game.dealScene();
+    },
+
+    dealScene() {
+      const { prepared, round } = dealScene(g.run);
+      begin(prepared, round);
+      announce(`Endless scene ${g.run.scene + 1}, ${prepared.theme.name}. Find ${round.diffs.length} differences.`);
+    },
+
+    /** An Endless scene cleared: bank it and show the break before the next one. */
+    sceneClear() {
+      g.breakBonus = closeScene(g.run, g.round);
+      g.breakAge = 0;
+      g.screen = 'break';
       g.loupe = false;
-      g.lastTick = -1;
-      g.aim = { panel: 0, x: SCENE_W / 2, y: SCENE_H / 2, show: false, keyboard: false };
-      g.screen = 'play';
-      audio.startMusic(g.prepared.theme.id);
-      announce(`Stage ${index + 1}, ${g.prepared.theme.name}. Find ${g.round.diffs.length} differences.`);
+      audio.clear();
+      announce(`Scene clear. ${g.breakBonus.seconds} seconds added.`);
     },
 
     /** A tap on picture `panel` at scene point (x, y). */
@@ -96,10 +135,17 @@ export function createGame({ audio, progress, announce = () => {} }) {
         if (outcome.combo >= 2) g.effects.popup(P.x + d.x, P.y + d.y - d.r - 44, `Combo ×${outcome.combo}!`, '#ffb070', 22);
         audio.find(outcome.combo);
         announce(`Found one. ${remaining(r)} left.`);
-        if (outcome.cleared) game.finish();
+        if (g.run) {
+          const seconds = rewardFind(g.run, r);
+          if (seconds > 0) g.effects.popup(878, 98, `+${Math.round(seconds)}s`, '#bff7d9', 24, 14);
+        }
+        if (outcome.cleared) {
+          if (g.run) game.sceneClear();
+          else game.finish();
+        }
       } else if (outcome.type === 'miss') {
         g.effects.missed(panel, x, y);
-        g.effects.popup(878, 96, `−${Math.ceil(outcome.penalty)}s`, '#ff8a8e', 24);
+        g.effects.popup(878, 98, `−${Math.ceil(outcome.penalty)}s`, '#ff8a8e', 24, 14);
         audio.miss();
       }
       return outcome;
@@ -116,22 +162,29 @@ export function createGame({ audio, progress, announce = () => {} }) {
 
     finish() {
       const r = g.round;
-      g.result = tally(r);
+      if (g.run) {
+        g.result = endRun(g.run, r);
+        g.newBest = recordRun(g.progress, g.result);
+      } else {
+        g.result = tally(r);
+        g.newBest = g.result.cleared ? recordResult(g.progress, g.stageIndex, g.result) : false;
+      }
       g.resultAge = 0;
-      g.newBest = g.result.cleared ? recordResult(g.progress, g.stageIndex, g.result) : false;
       g.screen = 'result';
       g.focus = resultButtons()[0];
       g.loupe = false;
       if (g.result.cleared) audio.clear();
       else {
         g.reveal = 0;
+        g.effects.popup(640, 360, g.run ? 'Out of time!' : "Time's up!", '#ffb38a', 46);
         audio.timeout();
       }
-      announce(g.result.cleared ? `Scene clear. ${g.result.stars} stars, ${g.result.total} points.` : "Time's up.");
+      if (g.run) announce(`Run over. ${g.result.scenes} scenes cleared, ${g.result.score} points.`);
+      else announce(g.result.cleared ? `Scene clear. ${g.result.stars} stars, ${g.result.total} points.` : "Time's up.");
     },
 
     pause() {
-      if (g.screen !== 'play') return;
+      if (g.screen !== 'play' || g.round.time <= 0) return;
       g.screen = 'paused';
       g.focus = 'resume';
       announce('Paused.');
@@ -140,12 +193,15 @@ export function createGame({ audio, progress, announce = () => {} }) {
     act(id) {
       audio.click();
       if (id === 'resume') g.screen = 'play';
-      else if (id === 'retry') game.startStage(g.stageIndex);
+      else if (id === 'retry') {
+        if (g.run) game.startEndless();
+        else game.startStage(g.stageIndex);
+      } else if (id === 'endless') game.startEndless();
       else if (id === 'next') game.startStage(Math.min(STAGES.length - 1, g.stageIndex + 1));
       else if (id === 'menu') {
         audio.stopMusic();
         g.screen = 'title';
-        g.focus = g.stageIndex;
+        g.focus = g.run ? 'endless' : g.stageIndex;
       } else if (id === 'hint') game.hint();
       else if (id === 'loupe') g.loupe = !g.loupe;
       else if (id === 'pause') game.pause();
@@ -170,12 +226,16 @@ export function createGame({ audio, progress, announce = () => {} }) {
         game.toggleMute();
         return;
       }
-      if (g.screen === 'title') game.handleTitle(e);
-      else if (g.screen === 'play') game.handlePlay(e);
-      else if (g.screen === 'paused') game.handleMenu(e, PAUSE_BUTTONS, () => {
+      const screen = g.screen;
+      if (screen === 'title') game.handleTitle(e);
+      else if (screen === 'play') game.handlePlay(e);
+      else if (screen === 'paused') game.handleMenu(e, PAUSE_BUTTONS, () => {
         g.screen = 'play';
       });
-      else if (g.screen === 'result') game.handleResult(e);
+      else if (screen === 'result') game.handleResult(e);
+      // The buttons are the old screen's until the next render: drop them so a later click in the
+      // same frame cannot land on one.
+      if (g.screen !== screen) g.buttons = [];
     },
 
     handleTitle(e) {
@@ -185,10 +245,17 @@ export function createGame({ audio, progress, announce = () => {} }) {
       } else if (e.type === 'move') {
         const b = buttonAt(g.buttons, e.x, e.y);
         if (b && b.id.startsWith('stage:')) g.focus = Number(b.id.slice(6));
+        else if (b && b.id === 'endless') g.focus = 'endless';
       } else if (e.type === 'key') {
-        const step = { left: -1, right: 1, up: -4, down: 4 }[e.action];
-        if (step) g.focus = Math.max(0, Math.min(STAGES.length - 1, g.focus + step));
-        else if (e.action === 'confirm') game.act(`stage:${g.focus}`);
+        // The Endless button sits above the map's top row: up from there reaches it.
+        if (e.action === 'confirm') game.act(g.focus === 'endless' ? 'endless' : `stage:${g.focus}`);
+        else if (g.focus === 'endless') {
+          if (e.action === 'down') g.focus = 3;
+        } else if (e.action === 'up' && g.focus < 4) g.focus = 'endless';
+        else {
+          const step = { left: -1, right: 1, up: -4, down: 4 }[e.action];
+          if (step) g.focus = Math.max(0, Math.min(STAGES.length - 1, g.focus + step));
+        }
       }
     },
 
@@ -235,6 +302,7 @@ export function createGame({ audio, progress, announce = () => {} }) {
     },
 
     handleResult(e) {
+      if (!g.result.cleared && g.resultAge < REVEAL_HOLD) return;
       if (e.type === 'key' && e.action === 'next' && resultButtons().includes('next')) {
         game.act('next');
         return;
@@ -256,6 +324,10 @@ export function createGame({ audio, progress, announce = () => {} }) {
           g.lastTick = left;
           audio.tick();
         }
+      } else if (g.screen === 'break') {
+        g.breakAge += dt;
+        g.round.clock += dt;
+        if (g.breakAge >= ENDLESS.sceneBreak) game.dealScene();
       } else if (g.screen === 'result') {
         g.resultAge += dt;
         g.round.clock += dt;
@@ -268,7 +340,7 @@ export function createGame({ audio, progress, announce = () => {} }) {
       g.buttons = [];
       drawBackground(ctx, now);
       if (g.screen === 'title') {
-        drawTitle(ctx, g.buttons, { thumbs: g.thumbs, progress: g.progress, focus: g.focus, muted: g.progress.muted, now });
+        drawTitle(ctx, g.buttons, { cards: g.cards, progress: g.progress, focus: g.focus, muted: g.progress.muted, now });
         return;
       }
       const r = g.round;
@@ -282,9 +354,18 @@ export function createGame({ audio, progress, announce = () => {} }) {
       if (g.screen === 'paused') {
         g.buttons = [];
         drawPause(ctx, g.buttons, g.focus);
+      } else if (g.screen === 'break') {
+        g.buttons = [];
+        drawSceneBreak(ctx, { scene: g.run.scene, bonus: g.breakBonus, age: g.breakAge });
       } else if (g.screen === 'result') {
         g.buttons = [];
-        drawResult(ctx, g.buttons, { result: g.result, age: g.resultAge, best: g.newBest, hasNext: g.stageIndex + 1 < STAGES.length, focus: g.focus });
+        const hold = g.result.cleared ? 0 : REVEAL_HOLD;
+        if (g.resultAge < hold) return;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, (g.resultAge - hold) / 0.3);
+        if (g.result.endless) drawRunResult(ctx, g.buttons, { result: g.result, age: g.resultAge - hold, best: g.newBest, focus: g.focus });
+        else drawResult(ctx, g.buttons, { result: g.result, age: g.resultAge - hold, best: g.newBest, hasNext: g.stageIndex + 1 < STAGES.length, focus: g.focus });
+        ctx.restore();
       }
     },
 

@@ -29,8 +29,9 @@ export function createEffects(rng) {
       shake = { panel, time: 0.3 };
     },
     /** Floating text at a view point. */
-    popup(x, y, text, colour = COLOURS.text, size = 26) {
-      popups.push({ x, y, text, colour, size, age: 0, life: 1.1 });
+    /** Floating text in view space; it drifts up `rise` pixels as it fades. */
+    popup(x, y, text, colour = COLOURS.text, size = 26, rise = 50) {
+      popups.push({ x, y, text, colour, size, rise, age: 0, life: 1.1 });
     },
     update(dt) {
       for (const s of sparks) {
@@ -107,7 +108,7 @@ export function createEffects(rng) {
         ctx.font = `bold ${e.size}px ${FONT}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        const y = e.y - 50 * Math.sqrt(t);
+        const y = e.y - e.rise * Math.sqrt(t);
         const pop = 1 + 0.35 * Math.max(0, 1 - e.age * 6);
         ctx.translate(e.x, y);
         ctx.scale(pop, pop);

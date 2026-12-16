@@ -2,8 +2,8 @@
 // Each panel's picture is painted once into its own offscreen canvas (at the screen's pixel
 // density) and copied to the screen every frame, so a busy scene costs nothing to show.
 import { pen } from './art/pen.js';
+import { SCENE_H, SCENE_W } from './config.js';
 import { drawProp } from './props/index.js';
-import { SCENE_H, SCENE_W } from './scenes/compose.js';
 
 /** Draw the whole picture in scene space (616 x 560) on ctx. */
 export function paintScene(ctx, theme, backdrop, props) {

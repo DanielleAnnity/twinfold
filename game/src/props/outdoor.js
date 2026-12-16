@@ -1,4 +1,4 @@
-// Outdoor things: boats and buoys, crates and barrels, paper lanterns, flag bunting, a lantern
+// Outdoor things: boats and buoys (each sitting in its own ripples and reflection), crates and barrels, paper lanterns, flag bunting, a lantern
 // string, balloons, a campfire and a backpack. Strings of many small parts (flags, lanterns,
 // balloons) change one part at a time, so their differences point at a single spot.
 import { alpha, circle, fillInk, glow, line, oval, pen, poly, rect, shade, sheen, strokeInk } from '../art/pen.js';
@@ -40,6 +40,15 @@ function paperLantern(ctx, x, y, r, colour, lit) {
   fillInk(ctx, '#3b2a2a', 1);
 }
 
+/** The water a float sits in: its colour mirrored faintly under it and a few ripples at the waterline. */
+function waterline(ctx, halfW, colour) {
+  oval(ctx, 0, 7, halfW * 0.85, 7);
+  ctx.fillStyle = alpha(colour, 0.3);
+  ctx.fill();
+  const ripples = [[-1.1, -0.55, 3], [0.5, 1.12, 6], [-0.35, 0.3, 12]];
+  for (const [a, b, y] of ripples) line(ctx, [halfW * a, y, halfW * b, y], 2.2, 'rgba(255,255,255,0.6)');
+}
+
 export const OUTDOOR_PROPS = {
   sailboat: {
     size: [160, 160],
@@ -51,6 +60,7 @@ export const OUTDOOR_PROPS = {
       { key: 'ports', values: [2, 3], subtle: 3, at: [-6, -16, 22] },
     ],
     draw(ctx, p) {
+      waterline(ctx, 64, p.c);
       line(ctx, [0, -32, 0, -150], 3);
       if (p.v.flag) {
         poly(ctx, [0, -150, 20, -154, 0, -159]);
@@ -85,6 +95,7 @@ export const OUTDOOR_PROPS = {
     flips: true,
     details: [{ key: 'oars', values: [true, false], subtle: 2, at: [0, -20, 30] }],
     draw(ctx, p) {
+      waterline(ctx, 46, p.c);
       if (p.v.oars) {
         line(ctx, [-30, -22, -46, 2], 3.5);
         line(ctx, [-30, -22, -46, 2], 2, '#c8955e');
@@ -109,6 +120,7 @@ export const OUTDOOR_PROPS = {
     colorable: true,
     details: [{ key: 'light', values: [true, false], subtle: 3, at: [0, -50, 9] }],
     draw(ctx, p) {
+      waterline(ctx, 16, p.c);
       if (p.v.light) {
         glow(ctx, 0, -50, 18, '#fff08a', 0.7);
         circle(ctx, 0, -50, 4);
