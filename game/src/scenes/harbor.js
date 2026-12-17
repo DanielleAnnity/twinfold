@@ -55,11 +55,14 @@ export const harbor = {
     const sea = ['sailboat', 'sailboat', 'rowboat', 'buoy', 'buoy', 'duck'];
     if (tier >= 1) sea.push('fish', 'buoy');
     if (tier >= 2) sea.push('duck');
-    // The two sailboats take slots well apart so their sails never cross; the rest fill in between.
+    // The two sailboats take slots well apart so their sails never cross; the rest fill in around them.
     const seaXs = spread(rng, sea.length, 150 - (lightLeft ? 0 : 110), 576 - (lightLeft ? 0 : 110), 12).sort((a, b) => a - b);
-    const smallCraft = rng.shuffle(sea.filter((type) => type !== 'sailboat'));
+    // The leaping fish takes the middle slot, between the boats and clear of both hulls.
+    const smallCraft = rng.shuffle(sea.filter((type) => type !== 'sailboat' && type !== 'fish'));
     const boatSlots = [1, seaXs.length - 2];
-    seaXs.map((x, i) => (boatSlots.includes(i) ? 'sailboat' : smallCraft.pop())).forEach((type, i) => {
+    const fishSlot = sea.includes('fish') ? Math.floor(seaXs.length / 2) : -1;
+    const slotType = (i) => (boatSlots.includes(i) ? 'sailboat' : i === fishSlot ? 'fish' : smallCraft.pop());
+    seaXs.map((x, i) => slotType(i)).forEach((type, i) => {
       const x = seaXs[i];
       if (type === 'sailboat') props.push(place(rng, type, x, rng.range(380, 430), rng.range(0.72, 0.86), { z: 2, c: rng.pick(pal), c2: rng.pick(['#fbf4e4', '#ffffff', '#f4e1c1']) }));
       else if (type === 'rowboat') props.push(place(rng, type, x, rng.range(450, 476), 0.8, { z: 2, c: rng.pick(pal) }));
@@ -116,11 +119,13 @@ export const harbor = {
     sea.addColorStop(1, '#2a7fa3');
     ctx.fillStyle = sea;
     ctx.fillRect(0, HORIZON, SCENE_W, SCENE_H - HORIZON);
-    ctx.fillStyle = 'rgba(255,244,200,0.5)';
-    for (let i = 0; i < 9; i += 1) {
-      const y = HORIZON + 8 + i * 14;
-      oval(ctx, b.sunX + Math.sin(i * 2.1) * 14, y, 26 - i * 1.6, 2.2);
-      ctx.fill();
+    ctx.fillStyle = 'rgba(255,236,170,0.62)';
+    for (let i = 0; i < 12; i += 1) {
+      const y = HORIZON + 8 + i * 13;
+      for (const k of [-1, 1]) {
+        oval(ctx, b.sunX + Math.sin(i * 2.1) * 16 + k * (14 + i * 2.2), y, 15 - i * 0.6, 2.2);
+        ctx.fill();
+      }
     }
     for (const [x, y, len] of b.waves) line(ctx, [x - len / 2, y, x, y - 2.5, x + len / 2, y], 1.6, 'rgba(255,255,255,0.55)');
 

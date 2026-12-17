@@ -111,7 +111,7 @@ export function useHint(round, rng) {
   // Lean the ring toward the middle of the picture so it stays inside the frame.
   const angle = Math.atan2(SCENE_H / 2 - diff.y, SCENE_W / 2 - diff.x) + rng.range(-0.9, 0.9);
   const least = diff.r + 6;
-  const r = Math.max(diff.r + 46, least + diff.r + 16);
+  const r = Math.max(diff.r + 40, least + diff.r + 10);
   const nudge = rng.range(least, r - diff.r - 4);
   round.hint = { diff, x: diff.x + Math.cos(angle) * nudge, y: diff.y + Math.sin(angle) * nudge, r, from: round.clock, until: round.clock + RULES.hintSeconds };
   round.hintsLeft -= 1;

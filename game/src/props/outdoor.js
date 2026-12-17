@@ -61,6 +61,9 @@ export const OUTDOOR_PROPS = {
     ],
     draw(ctx, p) {
       waterline(ctx, 64, p.c);
+      // Rigging from the masthead to bow and stern, behind the sails.
+      line(ctx, [0, -150, -66, -32], 1.2, alpha(pen.ink, 0.55));
+      line(ctx, [0, -150, 68, -32], 1.2, alpha(pen.ink, 0.55));
       line(ctx, [0, -32, 0, -150], 3);
       if (p.v.flag) {
         poly(ctx, [0, -150, 20, -154, 0, -159]);
@@ -73,6 +76,10 @@ export const OUTDOOR_PROPS = {
       ctx.clip();
       ctx.fillStyle = p.c;
       for (let i = 0; i < p.v.stripes; i += 1) ctx.fillRect(0, -70 - i * 26, 70, 9);
+      // The belly of the sail: shade along the mast, a sheen across the middle.
+      ctx.fillStyle = 'rgba(40,30,60,0.1)';
+      ctx.fillRect(4, -146, 9, 110);
+      line(ctx, [16, -112, 22, -70, 34, -46], 3, 'rgba(255,255,255,0.45)');
       ctx.restore();
       poly(ctx, [4, -144, 4, -38, 62, -38]);
       strokeInk(ctx);
@@ -80,6 +87,9 @@ export const OUTDOOR_PROPS = {
       fillInk(ctx, shade(p.c2, -0.08));
       poly(ctx, [-72, -32, 72, -32, 54, 0, -58, 0]);
       fillInk(ctx, p.c);
+      poly(ctx, [-62, -7, 58, -7, 54, -1, -58, -1]);
+      ctx.fillStyle = 'rgba(20,20,50,0.18)';
+      ctx.fill();
       line(ctx, [-68, -24, 68, -24], 2.5, '#fbf4e4');
       const ports = p.v.ports === 3 ? [-30, -6, 18] : [-18, 6];
       for (const px of ports) {
@@ -149,7 +159,19 @@ export const OUTDOOR_PROPS = {
       fillInk(ctx, p.c);
       line(ctx, [-28, -35, 28, -35], 1.2, alpha(pen.ink, 0.45));
       line(ctx, [-28, -18, 28, -18], 1.2, alpha(pen.ink, 0.45));
-      if (p.v.brace) line(ctx, [-26, -4, 26, -48], 4, shade(p.c, -0.25));
+      if (p.v.brace) line(ctx, [-22, -8, 22, -44], 4, shade(p.c, -0.25));
+      const frame = shade(p.c, -0.18);
+      for (const [x, y, w, h] of [[-28, -52, 56, 7], [-28, -7, 56, 7], [-28, -52, 7, 52], [21, -52, 7, 52]]) {
+        rect(ctx, x, y, w, h);
+        ctx.fillStyle = frame;
+        ctx.fill();
+      }
+      line(ctx, [-26, -50, 26, -50], 1.6, 'rgba(255,240,210,0.55)');
+      for (const [x, y] of [[-24.5, -48.5], [24.5, -48.5], [-24.5, -3.5], [24.5, -3.5]]) {
+        circle(ctx, x, y, 1.7);
+        ctx.fillStyle = alpha(pen.ink, 0.7);
+        ctx.fill();
+      }
       rect(ctx, -28, -52, 56, 52, 2);
       strokeInk(ctx);
       if (p.v.label !== 'none') drawIcon(ctx, p.v.label, 0, -27, 11, '#e9d2a8');

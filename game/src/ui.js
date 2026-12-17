@@ -18,6 +18,13 @@ export function text(ctx, str, x, y, { size = 20, colour = COLOURS.text, align =
   ctx.fillText(str, x, y);
 }
 
+/** The largest size, up to `size`, at which `str` fits in `maxW` pixels. */
+export function fitSize(ctx, str, size, maxW, weight = 'bold') {
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  const w = ctx.measureText(str).width;
+  return w <= maxW ? size : Math.floor((size * maxW) / w);
+}
+
 export function card(ctx, x, y, w, h, { fill = COLOURS.card, edge = 'rgba(255,255,255,0.12)', r = 16, shadow = true } = {}) {
   if (shadow) {
     ctx.beginPath();

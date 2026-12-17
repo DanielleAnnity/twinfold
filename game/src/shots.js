@@ -22,11 +22,11 @@ const SHOTS = {
     game.startStage(5);
     const r = game.state.round;
     playFor(game, 44);
-    tapDifference(game, diffNear(r, 'mirror', 160, 380), 0);
+    tapDifference(game, diffNear(r, 'puffs', 460, 130), 1);
     playFor(game, 39.5);
-    tapDifference(game, diffNear(r, 'gone', 70, 500), 1);
+    tapDifference(game, diffNear(r, 'stripes', 370, 330), 0);
     playFor(game, 3.2);
-    tapDifference(game, diffNear(r, 'duckling', 360, 430), 0);
+    tapDifference(game, diffNear(r, 'gone', 220, 500), 0);
     playFor(game, 0.38);
     return 3.2;
   },

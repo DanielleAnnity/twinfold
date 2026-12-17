@@ -3,7 +3,7 @@
 // and the miss count, loupe and pause along the bottom.
 import { COLOURS, ENDLESS, RULES } from './config.js';
 import { remaining } from './round.js';
-import { bulbIcon, button, card, clockIcon, clockText, lensIcon, text } from './ui.js';
+import { bulbIcon, button, card, clockIcon, clockText, fitSize, lensIcon, text } from './ui.js';
 
 function stageTitle(stage, themeName) {
   return stage.endless ? `Endless  ·  ${themeName}` : `Stage ${stage.index + 1}/${stage.of}  ·  ${themeName}`;
@@ -26,7 +26,9 @@ function drawStageInfo(ctx, stage, count) {
 
 export function drawTopBar(ctx, round, themeName, now) {
   const stage = round.stage;
-  text(ctx, stageTitle(stage, themeName), 24, 36, { size: 28, outline: 5 });
+  const title = stageTitle(stage, themeName);
+  // Long theme names shrink to keep clear of the clock.
+  text(ctx, title, 24, 36, { size: fitSize(ctx, title, 28, 400), outline: 5 });
   drawStageInfo(ctx, stage, round.diffs.length);
 
   const urgent = round.time <= RULES.urgentSeconds && !round.over;
