@@ -127,6 +127,13 @@ export const BUILDING_PROPS = {
       }
       poly(ctx, [-40, 0, -34, -14, -12, -22, 18, -20, 36, -10, 40, 0]);
       fillInk(ctx, '#7d8796');
+      // Rocks at the foot and the surf breaking round them.
+      for (const [rx, ry, rr] of [[-30, -4, 9], [28, -3, 10], [-12, -2, 7]]) {
+        oval(ctx, rx, ry, rr, rr * 0.7);
+        fillInk(ctx, '#646d7c', 1.4);
+      }
+      line(ctx, [-50, 2, -42, -2, -34, 2, -26, -1], 2.2, 'rgba(255,255,255,0.85)');
+      line(ctx, [22, -1, 30, 2, 38, -2, 48, 2], 2.2, 'rgba(255,255,255,0.85)');
       const tower = () => poly(ctx, [-25, -16, -16, -162, 16, -162, 25, -16]);
       tower();
       fillInk(ctx, '#f7f3ec');

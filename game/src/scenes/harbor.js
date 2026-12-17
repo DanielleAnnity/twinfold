@@ -43,12 +43,23 @@ export const harbor = {
       props.push(place(rng, 'house', x, hillTop(x, hillX) + 8, rng.range(0.6, 0.72), { z: 1, c: walls[i], c2: roofs[i] }));
     });
     props.push(place(rng, 'pine', hillX + (lightLeft ? 1 : -1) * rng.range(-200, -180), hillTop(hillX - 190, hillX) + 6, 0.5, { z: 1, c: '#4f8f5a' }));
+    // The slope under the houses: bushes and flowers down to the water's edge.
+    const slope = ['bush', 'flower', 'bush', 'flower'];
+    if (tier >= 1) slope.push('bush');
+    spread(rng, slope.length, Math.max(18, hillX - 236), Math.min(SCENE_W - 18, hillX + 236), 12).forEach((x, i) => {
+      const y = Math.min(HORIZON + 8, hillTop(x, hillX) + rng.range(26, 34));
+      if (slope[i] === 'bush') props.push(place(rng, 'bush', x, y, 0.46, { z: 1, c: rng.pick(['#5a9c54', '#4f8f5a', '#6aa85a']) }));
+      else props.push(place(rng, 'flower', x, y, 0.62, { z: 1, c: rng.pick(['#e05a47', '#f08fa8', '#f2b84b', '#8a6fc0']) }));
+    });
 
     const sea = ['sailboat', 'sailboat', 'rowboat', 'buoy', 'buoy', 'duck'];
     if (tier >= 1) sea.push('fish', 'buoy');
     if (tier >= 2) sea.push('duck');
-    const seaXs = spread(rng, sea.length, 150 - (lightLeft ? 0 : 110), 576 - (lightLeft ? 0 : 110), 12);
-    sea.forEach((type, i) => {
+    // The two sailboats take slots well apart so their sails never cross; the rest fill in between.
+    const seaXs = spread(rng, sea.length, 150 - (lightLeft ? 0 : 110), 576 - (lightLeft ? 0 : 110), 12).sort((a, b) => a - b);
+    const smallCraft = rng.shuffle(sea.filter((type) => type !== 'sailboat'));
+    const boatSlots = [1, seaXs.length - 2];
+    seaXs.map((x, i) => (boatSlots.includes(i) ? 'sailboat' : smallCraft.pop())).forEach((type, i) => {
       const x = seaXs[i];
       if (type === 'sailboat') props.push(place(rng, type, x, rng.range(380, 430), rng.range(0.72, 0.86), { z: 2, c: rng.pick(pal), c2: rng.pick(['#fbf4e4', '#ffffff', '#f4e1c1']) }));
       else if (type === 'rowboat') props.push(place(rng, type, x, rng.range(450, 476), 0.8, { z: 2, c: rng.pick(pal) }));
@@ -58,7 +69,7 @@ export const harbor = {
     });
     if (tier >= 1) props.push(place(rng, 'kite', side(rng.range(200, 330)), 280, 0.8, { z: 1, c: rng.pick(pal), c2: rng.pick(pal) }));
 
-    const pier = ['crate', 'crate', 'barrel', 'lampPost', 'cat'];
+    const pier = ['crate', 'crate', 'barrel', 'lampPost', 'cat', 'plantPot'];
     if (tier >= 1) pier.push('sign');
     if (tier >= 2) pier.push('barrel');
     const pierXs = spread(rng, pier.length, 30, 586, 10);
@@ -69,6 +80,7 @@ export const harbor = {
       else if (type === 'barrel') props.push(place(rng, type, x, y, 0.95, { z: 3, c: '#9c6a42' }));
       else if (type === 'lampPost') props.push(place(rng, type, x, y, 1.0, { z: 3, c2: rng.pick(pal) }));
       else if (type === 'cat') props.push(place(rng, type, x, y, 0.95, { z: 3, c: rng.pick(['#f2a65a', '#8d8f99', '#f4efe6', '#4a4048']) }));
+      else if (type === 'plantPot') props.push(place(rng, type, x, y, 0.62, { z: 3, c: rng.pick(['#c96a46', '#3f7fbf', '#e8e2d4']), c2: rng.pick(pal) }));
       else props.push(place(rng, type, x, y, 0.9, { z: 3, c: rng.pick(pal) }));
     });
 

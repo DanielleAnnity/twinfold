@@ -6,18 +6,28 @@ import { remaining } from './round.js';
 import { bulbIcon, button, card, clockIcon, clockText, lensIcon, text } from './ui.js';
 
 function stageTitle(stage, themeName) {
-  return stage.endless ? `Endless  ·  ${themeName}` : `Stage ${stage.index + 1}  ·  ${themeName}`;
+  return stage.endless ? `Endless  ·  ${themeName}` : `Stage ${stage.index + 1}/${stage.of}  ·  ${themeName}`;
 }
 
-function stageSubtitle(stage, count) {
-  if (stage.endless) return `Scene ${stage.scene + 1}  ·  ${count} differences  ·  +${stage.findBonus}s a find`;
-  return `${stage.setName}  ·  ${count} differences`;
+/** Under the title: the stage's difficulty as a coloured chip, then its set and difference count. */
+function drawStageInfo(ctx, stage, count) {
+  if (stage.endless) {
+    text(ctx, `Scene ${stage.scene + 1}  ·  ${count} differences  ·  +${stage.findBonus}s a find`, 26, 70, { size: 17, colour: COLOURS.muted, weight: 'normal' });
+    return;
+  }
+  const w = 24 + stage.level.length * 11;
+  ctx.beginPath();
+  ctx.roundRect(24, 57, w, 26, 13);
+  ctx.fillStyle = stage.levelColour;
+  ctx.fill();
+  text(ctx, stage.level, 24 + w / 2, 71, { size: 15, align: 'center', colour: '#241c35' });
+  text(ctx, `${stage.setName}  ·  ${count} differences`, 34 + w, 70, { size: 17, colour: COLOURS.muted, weight: 'normal' });
 }
 
 export function drawTopBar(ctx, round, themeName, now) {
   const stage = round.stage;
   text(ctx, stageTitle(stage, themeName), 24, 36, { size: 28, outline: 5 });
-  text(ctx, stageSubtitle(stage, round.diffs.length), 26, 70, { size: 17, colour: COLOURS.muted, weight: 'normal' });
+  drawStageInfo(ctx, stage, round.diffs.length);
 
   const urgent = round.time <= RULES.urgentSeconds && !round.over;
   const colour = urgent ? COLOURS.timerUrgent : COLOURS.timer;
@@ -70,15 +80,16 @@ export function drawBottomBar(ctx, round, buttons, { loupe, focus }) {
   const cx = 640;
   card(ctx, cx - 250, 684, 500, 100, { r: 22 });
   const done = left === 0;
-  text(ctx, String(left), cx - 200, 732, { size: 64, align: 'center', colour: done ? COLOURS.found : COLOURS.accent, outline: 7 });
-  text(ctx, 'LEFT', cx - 200, 772, { size: 17, align: 'center', colour: done ? COLOURS.found : COLOURS.text });
-  text(ctx, `${total - left} of ${total} found`, cx - 146, 708, { size: 16, colour: COLOURS.muted });
-  const pipGap = Math.min(40, 360 / total);
-  const startX = cx - 146 + 13;
+  const tone = done ? COLOURS.found : COLOURS.accent;
+  text(ctx, String(left), cx - 194, 734, { size: 68, align: 'right', colour: tone, outline: 7 });
+  text(ctx, 'LEFT', cx - 186, 746, { size: 30, colour: tone, outline: 5 });
+  text(ctx, `${total - left} of ${total} found`, cx - 92, 708, { size: 16, colour: COLOURS.muted });
+  const pipGap = Math.min(36, 300 / total);
+  const startX = cx - 92 + 13;
   // Found ones fill from the left, so the row reads as progress.
   round.diffs.forEach((_, i) => {
     const x = startX + i * pipGap;
-    const y = 748;
+    const y = 750;
     ctx.beginPath();
     ctx.arc(x, y, 13, 0, Math.PI * 2);
     if (i < total - left) {
@@ -92,14 +103,14 @@ export function drawBottomBar(ctx, round, buttons, { loupe, focus }) {
       ctx.lineTo(x + 6.5, y - 5);
       ctx.stroke();
     } else {
-      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.fillStyle = 'rgba(255,255,255,0.1)';
       ctx.fill();
       ctx.lineWidth = 2.5;
-      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
       ctx.setLineDash([4, 4]);
       ctx.stroke();
       ctx.setLineDash([]);
-      text(ctx, '?', x, y + 1, { size: 15, align: 'center', colour: 'rgba(255,255,255,0.55)' });
+      text(ctx, '?', x, y + 1, { size: 15, align: 'center', colour: 'rgba(255,255,255,0.85)' });
     }
   });
 

@@ -3,9 +3,9 @@
 // Plain data: puzzle.js turns a stage into a scene and its differences.
 
 export const SETS = [
-  { name: 'Morning Stroll', level: 'EASY', blurb: 'Plain changes to warm up' },
-  { name: 'Golden Hour', level: 'MEDIUM', blurb: 'Busier scenes, slyer changes' },
-  { name: 'Night Owl', level: 'HARD', blurb: 'Tiny details, tight clock' },
+  { name: 'Morning Stroll', level: 'EASY', colour: '#ffe08a', blurb: 'Plain changes to warm up' },
+  { name: 'Golden Hour', level: 'MEDIUM', colour: '#ffb070', blurb: 'Busier scenes, slyer changes' },
+  { name: 'Night Owl', level: 'HARD', colour: '#b9a8ff', blurb: 'Tiny details, tight clock' },
 ];
 
 export const STAGES = [
@@ -21,4 +21,7 @@ export const STAGES = [
   { set: 2, theme: 'forest', seed: 1010, diffs: 8, time: 95 },
   { set: 2, theme: 'harbor', seed: 1111, diffs: 9, time: 105 },
   { set: 2, theme: 'cafe', seed: 1212, diffs: 9, time: 100 },
-].map((stage, index) => ({ ...stage, index, tier: stage.set, setName: SETS[stage.set].name }));
+].map((stage, index, all) => {
+  const set = SETS[stage.set];
+  return { ...stage, index, of: all.length, tier: stage.set, setName: set.name, level: set.level, levelColour: set.colour };
+});

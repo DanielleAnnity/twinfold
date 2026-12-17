@@ -92,7 +92,8 @@ export const OUTDOOR_PROPS = {
   rowboat: {
     size: [100, 36],
     colorable: true,
-    flips: true,
+    // No mirror: the hull reads the same either way round, so a flipped rowboat is no fair change.
+    flips: false,
     details: [{ key: 'oars', values: [true, false], subtle: 2, at: [0, -20, 30] }],
     draw(ctx, p) {
       waterline(ctx, 46, p.c);

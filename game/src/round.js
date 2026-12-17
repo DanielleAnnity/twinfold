@@ -1,6 +1,6 @@
 // The rules of one hunt, with no drawing in it: the clock, taps that find a difference or miss,
 // combos, hints, the score and the stars. Times are in seconds of play (paused time not counted).
-import { RULES } from './config.js';
+import { RULES, SCENE_H, SCENE_W } from './config.js';
 
 /**
  * A fresh round of a prepared stage. Endless Hunt overrides the clock: `time` carries over from
@@ -108,7 +108,8 @@ export function useHint(round, rng) {
   const open = round.diffs.filter((d) => !d.found);
   if (open.length === 0) return null;
   const diff = rng.pick(open);
-  const angle = rng.range(0, Math.PI * 2);
+  // Lean the ring toward the middle of the picture so it stays inside the frame.
+  const angle = Math.atan2(SCENE_H / 2 - diff.y, SCENE_W / 2 - diff.x) + rng.range(-0.9, 0.9);
   const least = diff.r + 6;
   const r = Math.max(diff.r + 46, least + diff.r + 16);
   const nudge = rng.range(least, r - diff.r - 4);

@@ -87,11 +87,9 @@ export function drawTitle(ctx, buttons, { cards, progress, focus, muted, now }) 
   text(ctx, 'Click a scene, or arrows + Enter  ·  find every change before the clock runs dry  ·  M sound ' + (muted ? 'off' : 'on'), 640, 776, { size: 16, align: 'center', colour: COLOURS.muted, weight: 'normal' });
 }
 
-const SET_COLOURS = ['#ffe08a', '#ffb070', '#b9a8ff'];
-
 /** A set's label left of its row: the difficulty as a chip with rising bars, then what it holds. */
 function drawSetLabel(ctx, set, row, y) {
-  const colour = SET_COLOURS[row];
+  const colour = set.colour;
   ctx.beginPath();
   ctx.roundRect(30, y + 14, 112, 34, 17);
   ctx.fillStyle = colour;

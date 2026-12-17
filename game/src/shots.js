@@ -22,22 +22,20 @@ const SHOTS = {
     game.startStage(5);
     const r = game.state.round;
     playFor(game, 44);
-    tapDifference(game, kindAt(r, 'label'), 0);
+    tapDifference(game, diffNear(r, 'mirror', 160, 380), 0);
     playFor(game, 39.5);
-    tapDifference(game, kindAt(r, 'gone'), 1);
+    tapDifference(game, diffNear(r, 'gone', 70, 500), 1);
     playFor(game, 3.2);
-    tapDifference(game, kindAt(r, 'up'), 0);
+    tapDifference(game, diffNear(r, 'duckling', 360, 430), 0);
     playFor(game, 0.38);
-    const fish = r.diffs[kindAt(r, 'colour')];
-    game.state.aim = { panel: 1, x: fish.x + 64, y: fish.y - 34, show: true, keyboard: true };
     return 3.2;
   },
 
-  /** The night market, late in a hard stage: the clock urgent, a hint ring and the loupe on the cat. */
+  /** The night market, late in a hard stage: the clock urgent, a hint ring and the loupe on the moon. */
   night(game) {
     game.startStage(8);
     const r = game.state.round;
-    const order = ['cols', 'goods', 'phase', 'mark', 'gone'];
+    const order = ['cols', 'goods', 'tail', 'mark', 'gone'];
     [3, 9, 6, 11, 8].forEach((wait, k) => {
       playFor(game, wait);
       tapDifference(game, kindAt(r, order[k]), k % 2);
@@ -48,7 +46,7 @@ const SHOTS = {
     game.hint();
     playFor(game, 2.4);
     const open = r.diffs.filter((d) => !d.found && d !== r.hint?.diff);
-    const target = open.find((d) => d.kind === 'tail') ?? open[0];
+    const target = open.find((d) => d.kind === 'phase') ?? open[0];
     game.state.loupe = true;
     game.state.aim = { panel: 0, x: target.x + 6, y: Math.min(target.y, 560 - 96), show: true, keyboard: false };
     return 7.9;
@@ -56,12 +54,12 @@ const SHOTS = {
 
   /** The stage map, part way through the campaign. */
   map(game) {
-    const stars = [3, 3, 2, 3, 3, 2, 1, 0, 0, 0, 0, 0];
+    const stars = [3, 3, 2, 3, 3, 2, 3, 2, 1, 0, 0, 0];
     stars.forEach((s, i) => {
       game.state.progress.stars[i] = s;
     });
     game.state.progress.endless = { scenes: 6, score: 7450 };
-    game.state.focus = 7;
+    game.state.focus = 9;
     return 0.6;
   },
 
@@ -107,6 +105,17 @@ function playFor(game, seconds) {
 function tapDifference(game, n, panel = 1) {
   const d = game.state.round.diffs[n];
   return game.tapPicture(panel, d.x, d.y);
+}
+
+/** The index of the open difference of a kind nearest (x, y): a staged find in a chosen spot. */
+function diffNear(round, kind, x, y) {
+  let best = -1;
+  round.diffs.forEach((d, n) => {
+    if (d.kind !== kind || d.found) return;
+    if (best < 0 || Math.hypot(d.x - x, d.y - y) < Math.hypot(round.diffs[best].x - x, round.diffs[best].y - y)) best = n;
+  });
+  if (best < 0) throw new Error(`no ${kind} difference to stage`);
+  return best;
 }
 
 /** The index of the stage's first difference of a kind (a staged shot picks its finds by kind). */

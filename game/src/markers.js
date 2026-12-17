@@ -35,14 +35,15 @@ export function drawFoundMarker(ctx, d, age) {
     const bx = d.x + r * 0.72;
     const by = d.y - r * 0.72;
     const pop = Math.min(1, (age - 0.3) / 0.15);
-    const br = 11 * easeOutBack(Math.max(0.01, pop));
+    const br = 15 * easeOutBack(Math.max(0.01, pop));
     circle(ctx, bx, by, br + 2);
     ctx.fillStyle = 'rgba(15,40,30,0.9)';
     ctx.fill();
     circle(ctx, bx, by, br);
     ctx.fillStyle = COLOURS.found;
     ctx.fill();
-    ctx.lineWidth = 2.6;
+    ctx.lineWidth = 3.6;
+    ctx.lineJoin = 'round';
     ctx.strokeStyle = '#ffffff';
     ctx.beginPath();
     ctx.moveTo(bx - br * 0.45, by + br * 0.02);
@@ -50,7 +51,36 @@ export function drawFoundMarker(ctx, d, age) {
     ctx.lineTo(bx + br * 0.5, by - br * 0.35);
     ctx.stroke();
   }
+  if (age < SPARK_LIFE) drawSparks(ctx, d.x, d.y, r, age);
   ctx.restore();
+}
+
+const SPARK_LIFE = 1.1;
+const SPARK_ANGLES = [-2.5, -0.35, 1.0, 2.35];
+
+/** Four gold sparks that flare round a ring just found and fade as it settles. */
+function drawSparks(ctx, x, y, r, age) {
+  const life = age / SPARK_LIFE;
+  const size = 11 * Math.sin(Math.PI * Math.min(1, life * 1.3));
+  if (size <= 0.5) return;
+  SPARK_ANGLES.forEach((a, i) => {
+    const out = r + 12 + 10 * life;
+    const sx = x + Math.cos(a) * out;
+    const sy = y + Math.sin(a) * out;
+    const s = size * (i % 2 ? 0.75 : 1);
+    ctx.beginPath();
+    for (let k = 0; k < 8; k += 1) {
+      const ang = (k / 8) * Math.PI * 2 - Math.PI / 2;
+      const rad = k % 2 ? s * 0.32 : s;
+      ctx.lineTo(sx + Math.cos(ang) * rad, sy + Math.sin(ang) * rad);
+    }
+    ctx.closePath();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(60,35,5,0.75)';
+    ctx.stroke();
+    ctx.fillStyle = '#ffd54a';
+    ctx.fill();
+  });
 }
 
 /** The hint ring: a warm dashed circle that breathes, closing in on where to look. */

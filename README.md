@@ -25,11 +25,11 @@ click every place where they differ before the clock runs dry.
 - **Endless Hunt**: one clock carried from scene to scene. Every find adds seconds, every clear
   adds more, and the scenes keep getting busier and slyer while a find buys less time. The best
   run is kept on the map.
-- **Feel**: a ring with a tick draws itself onto each find in both pictures, with sparks, a chime
+- **Feel**: a ring with a tick draws itself onto each find in both pictures, with gold sparks, a chime
   that climbs with your combo, and points that grow while you keep finding. A miss costs 5 seconds
   and shakes the picture. Under 15 seconds the clock turns red and ticks.
 - **Hints and the lens**: three hints per stage show a ring roughly where to look, never centred
-  on the answer (each costs points and a star). When time runs out, dashed rings show what was
+  on the answer and leaning into the picture so it stays in frame (each costs points and a star). When time runs out, dashed rings show what was
   still hiding before the result card comes up. The lens (Z, or hold the right mouse button) magnifies the same spot in both
   pictures.
 - Keyboard play: arrows/WASD aim, Enter/Space taps, Tab switches picture, H hint, P/Esc pause,

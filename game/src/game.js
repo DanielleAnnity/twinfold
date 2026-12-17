@@ -131,8 +131,8 @@ export function createGame({ audio, progress, announce = () => {} }) {
       if (outcome.type === 'find') {
         const d = outcome.diff;
         g.effects.found(d.x, d.y, d.r);
-        g.effects.popup(P.x + d.x, P.y + d.y - d.r - 12, `+${outcome.points}`, '#bff7d9', 26);
-        if (outcome.combo >= 2) g.effects.popup(P.x + d.x, P.y + d.y - d.r - 44, `Combo ×${outcome.combo}!`, '#ffb070', 22);
+        const combo = outcome.combo >= 2;
+        g.effects.popup(P.x + d.x, P.y + d.y - d.r - 14, `+${outcome.points}`, combo ? '#ffd27a' : '#bff7d9', combo ? 34 : 28);
         audio.find(outcome.combo);
         announce(`Found one. ${remaining(r)} left.`);
         if (g.run) {
